@@ -31,7 +31,11 @@ if (!model || !kloptModel(model)) {
   await writeFile(modelPad, model);
 }
 
-await cp(pad("../site/"), uitvoer, { recursive: true });
+// Zet de pagina, stijl, bediening en handlogica bij elkaar voor de browser.
+await cp(pad("../resources/views/index.html"), new URL("index.html", uitvoer));
+await cp(pad("../resources/css/"), new URL("css/", uitvoer), { recursive: true });
+await cp(pad("../public/js/"), new URL("js/", uitvoer), { recursive: true });
+await cp(pad("../app/"), new URL("app/", uitvoer), { recursive: true });
 for (const [bron, doel] of [
   ["three/build/three.module.js", "three.module.js"],
   ["three/LICENSE", "THREE-LICENSE.txt"],

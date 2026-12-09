@@ -6,7 +6,7 @@
 <meta name="description" content="Bedien een digitale robothand met je webcam. Een project van Soufian Aoulad Sellam.">
 <meta name="theme-color" content="#f5f6f8">
 <title>Kinetic Hand | Robothand</title>
-<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./css/style.css">
 <script type="module" src="./js/bediening.mjs"></script>
 </head>
 <body>
@@ -22,29 +22,38 @@
   <section class="studio" aria-label="Robothand en bediening">
     <div class="stage">
       <div id="render" aria-label="Digitale robothand"></div>
-      <div class="stage-top"><span class="stage-label">Robothand</span><span class="mode-tag"><i id="dot"></i><span id="mode-label">Demostand</span></span></div>
+      <div class="stage-top"><span class="stage-label">Robothand</span>
+        <span class="mode-tag"><i id="dot"></i><span id="mode-label">Demostand</span></span></div>
       <div class="stage-foot"><span></span><button id="view" type="button" class="view" aria-label="Draai het beeld">Draai het beeld</button></div>
       <div id="render-error" hidden>De robothand kan op dit apparaat niet worden getekend. De bediening en de waarden blijven zichtbaar.</div>
     </div>
     <aside class="control">
       <div class="control-title"><div><h2>Bediening</h2></div></div>
       <div class="feed" id="feed">
-        <video id="video" playsinline muted></video><canvas id="landmarks" aria-hidden="true"></canvas>
+        <video id="video" playsinline muted></video>
+        <canvas id="landmarks" aria-hidden="true"></canvas>
         <div id="feed-placeholder"><svg width="30" height="26" viewBox="0 0 35 30" aria-hidden="true"><rect x="3" y="6" width="29" height="20" rx="4" fill="none" stroke="currentColor"/><circle cx="17.5" cy="16" r="4.4" fill="none" stroke="currentColor"/><path d="M11 6l2-3h9l2 3" fill="none" stroke="currentColor"/></svg><span>Camera staat uit</span></div>
       </div>
-      <div class="actions"><button id="camera" class="primary" type="button">Camera starten</button><button id="demo" class="secondary" type="button">Demostand</button></div>
+      <div class="actions"><button id="camera" class="primary" type="button">Camera starten</button>
+        <button id="demo" class="secondary" type="button">Demostand</button></div>
       <p class="status" id="status" role="status">Kies een houding of beweeg zelf één vinger tegelijk.</p>
       <div class="moves" id="moves" aria-label="Voorbeeldhoudingen">
-        <button type="button" data-pose="open" aria-pressed="true">Open</button><button type="button" data-pose="fist" aria-pressed="false">Vuist</button><button type="button" data-pose="pinch" aria-pressed="false">Knijp</button><button type="button" data-pose="wave" aria-pressed="false">Zwaai</button>
+        <button type="button" data-pose="open" aria-pressed="true">Open</button>
+        <button type="button" data-pose="fist" aria-pressed="false">Vuist</button>
+        <button type="button" data-pose="pinch" aria-pressed="false">Knijp</button>
+        <button type="button" data-pose="wave" aria-pressed="false">Zwaai</button>
       </div>
       <div id="fingers" aria-label="Schuifjes voor de vingers"></div>
     </aside>
   </section>
   <section class="details" aria-label="Over het project">
-    <article><h2>Hoe werkt het?</h2><p><a href="https://github.com/google-ai-edge/mediapipe" target="_blank" rel="noopener noreferrer">MediaPipe van Google</a> zoekt 21 punten op je hand. De site gebruikt die punten om te bepalen hoe je vingers en pols bewegen. Je camerabeelden blijven in je browser.</p></article>
-    <article><h2>De volgende stap</h2><p>Nu beweegt alleen het model op je scherm. Hierna wil ik een echte robotarm bouwen en testen of ik die op dezelfde manier kan bedienen.</p></article>
+    <article><h2>Hoe werkt het?</h2>
+        <p><a href="https://github.com/google-ai-edge/mediapipe" target="_blank" rel="noopener noreferrer">MediaPipe van Google</a> zoekt 21 punten op je hand. De site gebruikt die punten om te bepalen hoe je vingers en pols bewegen. Je camerabeelden blijven in je browser.</p></article>
+    <article><h2>De volgende stap</h2>
+        <p>Nu beweegt alleen het model op je scherm. Hierna wil ik een echte robotarm bouwen en testen of ik die op dezelfde manier kan bedienen.</p></article>
   </section>
 </main>
-<footer class="wrap footer"><span>Soufian Aoulad Sellam</span><span>Versie 0.1</span></footer>
+<footer class="wrap footer"><span>Soufian Aoulad Sellam</span>
+        <span>Versie 0.2</span></footer>
 </body>
 </html>

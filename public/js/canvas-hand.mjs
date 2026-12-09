@@ -1,3 +1,4 @@
+// Teken een vervangende hand als de browser geen 3D ondersteunt.
 // Tekent dezelfde hand zonder WebGL.
 export function maakCanvasHand(host) {
   const view = document.createElement("canvas"),

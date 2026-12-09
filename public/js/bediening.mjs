@@ -1,11 +1,13 @@
+import { laadHerkenning, vraagCamera, stopStream } from "./camera.mjs";
+import { tekenPunten } from "./camerapunten.mjs";
+import { HandInBeeld, maakBewegingVloeiend } from "../app/invoer.mjs";
 import {
   vingerNamen,
-  verbindingen,
   houdingen,
   leesHand,
   maakHouding,
   vingerBuiging,
-} from "./vingers.mjs";
+} from "../app/vingers.mjs";
 
 const $ = (id) => document.getElementById(id);
 const video = $("video"),
@@ -22,15 +24,14 @@ let mode = "demo",
   target = maakHouding(standen),
   current = maakHouding(standen);
 let handModel = null,
-  loading = null,
   stream = null,
   session = 0,
   gespiegeld = false,
   kandidaatSpiegel = null,
   spiegelMetingen = 0;
-let laatstGezien = -Infinity,
-  laatstGemeten = 0,
-  vorigeVideoTijd = -1,
+const handInBeeld = new HandInBeeld();
+let vorigeVideoTijd = -1,
+  vorigeMeting = -Infinity,
   vorigBeeld = performance.now(),
   startZwaai = 0;
 let vorigeMelding = "",
@@ -127,39 +128,8 @@ import("./robothand.mjs")
     }
   });
 
-async function laadHerkenning() {
-  if (handModel) return handModel;
-  if (!loading)
-    loading = (async () => {
-      const { HandLandmarker, FilesetResolver } = await import(
-        "../vendor/vision_bundle.mjs"
-      );
-      const fileset = await FilesetResolver.forVisionTasks(
-        new URL("../vendor/wasm", import.meta.url).href,
-      );
-      handModel = await HandLandmarker.createFromOptions(fileset, {
-        baseOptions: {
-          modelAssetPath: new URL(
-            "../vendor/hand_landmarker.task",
-            import.meta.url,
-          ).href,
-          delegate: "CPU",
-        },
-        runningMode: "VIDEO",
-        numHands: 1,
-        minHandDetectionConfidence: 0.56,
-        minHandPresenceConfidence: 0.54,
-        minTrackingConfidence: 0.56,
-      });
-      return handModel;
-    })().catch((err) => {
-      loading = null;
-      throw err;
-    });
-  return loading;
-}
 function stopCameraBeeld() {
-  if (stream) for (const track of stream.getTracks()) track.stop();
+  stopStream(stream);
   stream = null;
   video.srcObject = null;
   feed.dataset.active = "false";
@@ -222,16 +192,9 @@ async function startCameraBeeld() {
     "Geef je browser toestemming om de camera te gebruiken.",
   );
   try {
-    const received = await navigator.mediaDevices.getUserMedia({
-      video: {
-        width: { ideal: 640 },
-        height: { ideal: 480 },
-        facingMode: { ideal: "user" },
-      },
-      audio: false,
-    });
+    const received = await vraagCamera();
     if (id !== session) {
-      received.getTracks().forEach((t) => t.stop());
+      stopStream(received);
       return;
     }
     stream = received;
@@ -255,12 +218,12 @@ async function startCameraBeeld() {
       "waiting",
       "De handherkenning wordt geladen. Je video blijft op dit apparaat.",
     );
-    await laadHerkenning();
+    handModel = await laadHerkenning();
     if (id !== session) return;
     mode = "camera";
-    laatstGezien = -Infinity;
-    laatstGemeten = 0;
+    handInBeeld.reset();
     vorigeVideoTijd = -1;
+    vorigeMeting = -Infinity;
     cameraKnop.textContent = "Camera stoppen";
     toonStatus(
       "Zoekt een hand",
@@ -284,89 +247,49 @@ window.addEventListener("pagehide", () => {
 window.addEventListener("pageshow", (e) => {
   if (e.persisted) gaNaarDemo();
 });
-function draw(points) {
-  if (!ctx) return;
-  const w = feed.clientWidth,
-    h = feed.clientHeight;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  if (
-    canvas.width !== Math.round(w * dpr) ||
-    canvas.height !== Math.round(h * dpr)
-  ) {
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
-  }
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, w, h);
-  if (!points || !video.videoWidth || !w || !h) return;
-  const s = Math.min(w / video.videoWidth, h / video.videoHeight);
-  const vw = video.videoWidth * s,
-    vh = video.videoHeight * s,
-    ox = (w - vw) / 2,
-    oy = (h - vh) / 2;
-  const px = (i) => [ox + points[i].x * vw, oy + points[i].y * vh];
-  ctx.strokeStyle = "#e2f590";
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  for (const [a, b] of verbindingen) {
-    ctx.moveTo(...px(a));
-    ctx.lineTo(...px(b));
-  }
-  ctx.stroke();
-  ctx.fillStyle = "#f0ffb3";
-  for (let i = 0; i < points.length; i++) {
-    const [x, y] = px(i);
-    ctx.beginPath();
-    ctx.arc(x, y, i % 4 === 0 ? 2.45 : 1.75, 0, Math.PI * 2);
-    ctx.fill();
-  }
-}
-function track(now) {
-  if (
-    !handModel ||
-    video.readyState < 2 ||
-    video.currentTime === vorigeVideoTijd ||
-    now - laatstGemeten < 37
-  )
-    return;
-  laatstGemeten = now;
+function meetCamerabeeld(nu) {
+  // Lees ieder nieuw camerabeeld maar één keer.
+  if (!handModel || video.readyState < 2) return;
+  if (video.currentTime === vorigeVideoTijd || nu - vorigeMeting < 30) return;
+  vorigeMeting = nu;
   vorigeVideoTijd = video.currentTime;
-  const result = handModel.detectForVideo(video, now);
-  const points = result.landmarks[0];
-  const next = leesHand(
-    points,
-    result.worldLandmarks[0],
+
+  const meting = handModel.detectForVideo(video, nu);
+  const punten = meting.landmarks[0];
+  const nieuweHouding = leesHand(
+    punten,
+    meting.worldLandmarks[0],
     video.videoWidth / video.videoHeight,
   );
-  if (next) {
-    laatstGezien = now;
-    const label = result.handedness?.[0]?.[0]?.categoryName;
-    if (label) {
-      const f = label.toLowerCase() === "left";
-      if (f !== kandidaatSpiegel) {
-        kandidaatSpiegel = f;
+
+  const toestand = handInBeeld.update(nieuweHouding, nu);
+  if (toestand === "gevonden") {
+    const hand = meting.handedness?.[0]?.[0];
+    if (hand && hand.score >= 0.7) {
+      const links = hand.categoryName.toLowerCase() === "left";
+      if (links !== kandidaatSpiegel) {
+        kandidaatSpiegel = links;
         spiegelMetingen = 1;
-      } else if (++spiegelMetingen >= 3) gespiegeld = f;
+      } else {
+        spiegelMetingen++;
+        if (spiegelMetingen >= 3) gespiegeld = links;
+      }
+    } else {
+      spiegelMetingen = 0;
     }
-    target = next;
-    draw(points);
-    toonStatus(
-      "Hand gevonden",
-      "live",
-      "Beweeg je vingers langzaam en houd ze in beeld.",
-    );
-  } else {
-    draw(null);
-    if (now - laatstGezien > 320) {
-      target = maakHouding(houdingen.open);
-      toonStatus(
-        "Zoekt een hand",
-        "waiting",
-        "Geen hand gevonden. Houd één hand in beeld.",
-      );
-    }
+
+    target = nieuweHouding;
+    tekenPunten(video, feed, canvas, punten);
+    toonStatus("Hand gevonden", "live", "Beweeg je vingers en houd je hele hand in beeld.");
+  }
+
+  if (toestand === "zoeken") {
+    tekenPunten(video, feed, canvas, null);
+    target = maakHouding(houdingen.open);
+    toonStatus("Zoekt een hand", "waiting", "Geen hand gevonden. Houd één hand in beeld.");
   }
 }
+
 // Werk de hand bij zonder dat kleine schokken in het beeld meteen zichtbaar zijn.
 function tick(now) {
   const dt = Math.min(60, now - vorigBeeld);
@@ -379,17 +302,12 @@ function tick(now) {
   }
   if (mode === "camera")
     try {
-      track(now);
+      meetCamerabeeld(now);
     } catch (err) {
       console.warn("Handherkenning mislukt", err);
       gaNaarDemo("De handherkenning is gestopt. Start de camera opnieuw.");
     }
-  const a = minderBeweging.matches ? 1 : 1 - Math.exp(-dt / 62);
-  for (const k of ["roll", "pitch", "yaw"])
-    current[k] += (target[k] - current[k]) * a;
-  current.fingers.forEach((f, i) =>
-    f.forEach((x, j) => (f[j] += (target.fingers[i][j] - x) * a)),
-  );
+  maakBewegingVloeiend(current, target, dt, minderBeweging.matches);
   for (let i = 0; i < 5; i++) {
     const n = Math.round(
       (mode === "demo" ? standen[i] : vingerBuiging(current.fingers[i], i)) *

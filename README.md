@@ -14,21 +14,31 @@ npm start
 
 Open [localhost:8000](http://localhost:8000). Kies **Camera starten** en geef je browser toestemming. Gebruik Chrome of Edge met WebGL aan. Met de demostand kun je ook zonder WebGL de vingers bewegen.
 
+## Hoe loopt een beweging door de code?
+
+1. De camera geeft een nieuw beeld aan MediaPipe. MediaPipe geeft 21 punten terug.
+2. De code meet de buiging van elk gewricht. Een vinger die alleen opzij beweegt, hoort niet te krullen aan de basis.
+3. Bij een korte onderbreking houdt de robothand de vorige stand vast. Grote bewegingen volgen sneller dan kleine schommelingen.
+4. De robothand op de pagina neemt de nieuwe houding over.
+
 ## Waar staat wat?
 
-`site/index.html`: De tekst, knoppen en indeling.
+De namen `app`, `resources`, `public` en `tests` volgen hetzelfde idee als bij Laravel. Deze site heeft geen PHP, database of Laravel nodig.
 
-`site/style.css`: De kleuren, afstanden en mobiele weergave.
+| Bestand | Wat doet het? |
+| --- | --- |
+| `resources/views/index.html` | De pagina met de knoppen en de tekst. |
+| `resources/css/style.css` | De opmaak van de pagina. |
+| `public/js/bediening.mjs` | Verbindt de knoppen, de camera en de robothand. |
+| `public/js/camera.mjs` | Start de webcam en laadt MediaPipe. |
+| `public/js/camerapunten.mjs` | Tekent de meetpunten over het camerabeeld. |
+| `app/vingers.mjs` | Rekent de meetpunten om naar de stand van je vingers en pols. |
+| `app/invoer.mjs` | Vangt korte onderbrekingen op en maakt bewegingen vloeiend. |
+| `public/js/robothand.mjs` | Tekent het 3D-model. |
+| `public/js/canvas-hand.mjs` | Tekent een vervangende hand als 3D niet werkt. |
+| `tests/vingers.test.mjs` | Controleert vingerstanden, bewegingen en wegvallend beeld. |
 
-`site/js/bediening.mjs`: De webcam, het camerabeeld en de knoppen.
-
-`site/js/vingers.mjs`: Berekent hoe ver je vingers buigen.
-
-`site/js/robothand.mjs`: Tekent de hand met Three.js.
-
-`site/js/canvas-hand.mjs`: Tekent de hand voor browsers zonder WebGL.
-
-Draai `npm test` om de berekening van de vingerstanden te controleren.
+Draai `npm test` om de tests uit te voeren. Na een wijziging in de broncode draai je `npm run bouwen` opnieuw en vernieuw je de pagina.
 
 ## Bronnen en privacy
 
