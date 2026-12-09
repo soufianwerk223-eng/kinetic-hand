@@ -1,6 +1,7 @@
 import * as T from "../vendor/three.module.js";
 
-// Teken het 3D-model. De camera en de metingen staan in andere bestanden.
+// Teken de hand in drie dimensies
+// De camera en de metingen staan in andere bestanden
 export function maakRobothand(host) {
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(36, 1, 0.1, 65);

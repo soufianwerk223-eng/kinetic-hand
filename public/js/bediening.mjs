@@ -235,7 +235,7 @@ window.addEventListener("pageshow", (e) => {
   if (e.persisted) gaNaarDemo();
 });
 function meetCamerabeeld(nu) {
-  // Lees ieder nieuw camerabeeld maar één keer.
+  // Lees ieder nieuw camerabeeld maar één keer
   if (!handModel || video.readyState < 2) return;
   if (video.currentTime === vorigeVideoTijd || nu - vorigeMeting < 30) return;
   vorigeMeting = nu;
@@ -264,7 +264,7 @@ function meetCamerabeeld(nu) {
   }
 }
 
-// De servo's hebben tijd nodig om naar hun nieuwe stand te bewegen.
+// Elke servo heeft tijd nodig om naar de nieuwe stand te bewegen
 function werkHandBij(nu) {
   const verstrekenTijd = Math.min(60, nu - vorigBeeld);
   vorigBeeld = nu;

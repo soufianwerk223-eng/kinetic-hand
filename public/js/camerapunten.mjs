@@ -1,6 +1,6 @@
 import { verbindingen } from "../app/vingers.mjs";
 
-// Teken de meetpunten op dezelfde plek als de vingers in het camerabeeld.
+// Teken de meetpunten op dezelfde plek als de vingers in het camerabeeld
 export function tekenPunten(video, feed, canvas, points) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;

@@ -1,6 +1,7 @@
 export const vingerNamen = ["Duim", "Wijsvinger", "Middelvinger", "Ringvinger", "Pink"];
 
-// MediaPipe nummert de pols als 0. Daarna telt het van de duim naar de pink.
+// MediaPipe geeft de pols het getal nul
+// Daarna telt het van de duim naar de pink
 export const vingerPunten = [
   [1, 2, 3, 4],
   [5, 6, 7, 8],
@@ -32,7 +33,7 @@ function lengte(lijn) {
   return Math.hypot(lijn.x, lijn.y, lijn.z);
 }
 
-// Geeft aan hoeveel twee richtingen dezelfde kant op wijzen.
+// Geeft aan hoeveel twee richtingen dezelfde kant op wijzen
 function overlap(a, b) {
   return a.x * b.x + a.y * b.y + a.z * b.z;
 }
@@ -43,7 +44,7 @@ function hoek(a, b) {
   return Math.acos(tussen(overlap(a, b) / product, -1, 1));
 }
 
-// Deze richting staat recht op de handpalm, ook als je je pols draait.
+// Deze richting blijft recht op de handpalm staan als je je pols draait
 function loodrecht(a, b) {
   return {
     x: a.y * b.z - a.z * b.y,
@@ -64,7 +65,7 @@ export function leesHand(beeldPunten, dieptePunten, breedteVerhouding = 1) {
   if (!puntenKloppen(beeldPunten)) return null;
   if (!Number.isFinite(breedteVerhouding) || breedteVerhouding <= 0) return null;
 
-  // De camera geeft x en y als delen van een rechthoek. Maak die schaal gelijk.
+  // Maak de schaal van de breedte en hoogte van het camerabeeld gelijk
   const beeld = beeldPunten.map(({x, y, z}) => ({
     x: x * breedteVerhouding,
     y,
@@ -85,16 +86,16 @@ export function leesHand(beeldPunten, dieptePunten, breedteVerhouding = 1) {
     const midden = richting(punten[eerste], punten[tweede]);
     const boven = richting(punten[tweede], punten[top]);
 
-    // Een dubbel of ontbrekend gewricht zou een sprong op het scherm geven.
+    // Een dubbel of ontbrekend gewricht zou een sprong op het scherm geven
     if ([onder, midden, boven].some((stuk) => lengte(stuk) < 0.00001)) return null;
 
     let basisBuiging;
     if (basis === 1) {
-      // De duim beweegt naar de handpalm. Meet vanaf het duimgewricht, niet de top.
+      // Meet de beweging naar de handpalm vanaf het duimgewricht
       const duimHoek = hoek(onder, richting(punten[0], punten[5]));
       basisBuiging = tussen((1.45 - duimHoek) / 1.2, 0, 1) * 0.95;
     } else {
-      // Zijwaarts spreiden is geen buigen. Tel bij de basis alleen beweging uit het palmvlak.
+      // Tel alleen beweging uit het vlak van de handpalm als buiging aan de basis
       const uitDePalm = Math.abs(overlap(onder, palm)) / (lengte(onder) * lengte(palm));
       basisBuiging = tussen(Math.asin(tussen(uitDePalm, 0, 1)) - 0.09, 0, 1.48);
     }

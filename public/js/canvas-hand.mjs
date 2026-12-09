@@ -1,5 +1,4 @@
-// Teken een vervangende hand als de browser geen 3D ondersteunt.
-// Tekent dezelfde hand zonder WebGL.
+// Teken de hand ook als de browser geen beeld in drie dimensies kan maken
 export function maakCanvasHand(host) {
   const view = document.createElement("canvas"),
     c = view.getContext("2d");
@@ -95,7 +94,7 @@ export function maakCanvasHand(host) {
         const face = (z) => profile.map(([x, y]) => tf([x, y, z]));
         const near = face(center + depth / 2),
           far = face(center - depth / 2);
-        // Geef de achterkant en zijkanten een eigen tint.
+        // Geef de achterkant en zijkanten een eigen tint
         shape(far, palette[0], "#26342b");
         shape(near, palette[2], "#445547");
         for (let i = 0; i < profile.length; i++) {

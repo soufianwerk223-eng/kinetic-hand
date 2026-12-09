@@ -1,7 +1,7 @@
 let handModel;
 let loading;
 
-// Laad MediaPipe pas als iemand de camera aanzet.
+// Laad MediaPipe pas als iemand de camera aanzet
 export async function laadHerkenning() {
   if (handModel) return handModel;
   if (!loading)

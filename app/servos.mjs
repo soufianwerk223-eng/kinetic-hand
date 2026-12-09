@@ -1,6 +1,7 @@
 import { maakHouding } from "./vingers.mjs";
 
-// Voorbeeldwaarden voor deze simulatie. Meet de grenzen opnieuw op een echte hand.
+// Dit zijn voorbeeldwaarden voor de simulatie
+// Meet de grenzen opnieuw op een echte hand
 export const servoGrenzen = [
   { open: 32, dicht: 104 }, // Duim
   { open: 28, dicht: 120 }, // Wijsvinger
@@ -9,7 +10,7 @@ export const servoGrenzen = [
   { open: 34, dicht: 112 }, // Pink
 ];
 
-// Hoe snel de trekdraad aantrekt en hoe snel de vinger terugveert.
+// Hoe snel de trekdraad aantrekt en hoe snel de vinger terugveert
 const sluitenPerSeconde = 250;
 const openenPerSeconde = 190;
 
@@ -19,7 +20,7 @@ export function maakServoDoelen(waarden, vorigeDoelen = null) {
     const doel = Math.round(open + buiging * (dicht - open));
     const vorig = vorigeDoelen?.[vinger];
 
-    // Alleen bij webcam-invoer: negeer kleine trillingen rond dezelfde stand.
+    // Negeer kleine trillingen alleen bij gebruik van de webcam
     if (vorig !== undefined && Math.abs(doel - vorig) < 2) return vorig;
     return doel;
   });
@@ -46,6 +47,7 @@ export function houdingVanServos(standen) {
     return (standen[vinger] - open) / (dicht - open);
   });
 
-  // Eén stand per vinger bepaalt alle gewrichten. Er is geen motor voor de pols.
+  // Eén stand per vinger bepaalt alle gewrichten
+  // Er is geen motor voor de pols
   return maakHouding(waarden);
 }

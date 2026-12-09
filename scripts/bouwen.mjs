@@ -31,7 +31,7 @@ if (!model || !kloptModel(model)) {
   await writeFile(modelPad, model);
 }
 
-// Zet de pagina, stijl, bediening en handlogica bij elkaar voor de browser.
+// Zet de pagina en alle bestanden van de website bij elkaar voor de browser
 await cp(pad("../resources/views/index.html"), new URL("index.html", uitvoer));
 await cp(pad("../resources/css/"), new URL("css/", uitvoer), { recursive: true });
 await cp(pad("../public/js/"), new URL("js/", uitvoer), { recursive: true });

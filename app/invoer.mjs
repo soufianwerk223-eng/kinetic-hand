@@ -1,4 +1,5 @@
-// Negeer een losse meting. Bij kort wegvallen blijft de laatste houding staan.
+// Negeer een losse meting
+// Bij kort wegvallen blijft de laatste houding staan
 export class HandInBeeld {
   constructor() {
     this.reset();
