@@ -1,11 +1,11 @@
 import { laadHerkenning, vraagCamera, stopStream } from "./camera.mjs";
 import { tekenPunten } from "./camerapunten.mjs";
-import { HandInBeeld, maakBewegingVloeiend } from "../app/invoer.mjs";
+import { HandInBeeld } from "../app/invoer.mjs";
+import { maakServoDoelen, beweegServos, houdingVanServos } from "../app/servos.mjs";
 import {
   vingerNamen,
   houdingen,
   leesHand,
-  maakHouding,
   vingerBuiging,
 } from "../app/vingers.mjs";
 
@@ -17,23 +17,18 @@ const video = $("video"),
 const cameraKnop = $("camera"),
   demoKnop = $("demo"),
   moves = $("moves");
-const minderBeweging = window.matchMedia("(prefers-reduced-motion: reduce)");
 let mode = "demo",
   pose = "open",
-  standen = [...houdingen.open],
-  target = maakHouding(standen),
-  current = maakHouding(standen);
+  standen = [...houdingen.open];
+let servoDoelen = maakServoDoelen(standen);
+const servoStanden = [...servoDoelen];
 let handModel = null,
   stream = null,
-  session = 0,
-  gespiegeld = false,
-  kandidaatSpiegel = null,
-  spiegelMetingen = 0;
+  session = 0;
 const handInBeeld = new HandInBeeld();
 let vorigeVideoTijd = -1,
   vorigeMeting = -Infinity,
-  vorigBeeld = performance.now(),
-  startZwaai = 0;
+  vorigBeeld = performance.now();
 let vorigeMelding = "",
   vorigeStatus = "",
   vorigeKleur = "",
@@ -53,11 +48,9 @@ const schuifjes = vingerNamen.map((name, i) => {
   output.htmlFor = input.id;
   input.addEventListener("input", () => {
     if (mode !== "demo") return;
-    if (pose === "wave") standen = [...houdingen.wave];
-    if (pose !== "custom") standen = [...standen];
     pose = "custom";
     standen[i] = Number(input.value) / 100;
-    target = maakHouding(standen);
+    servoDoelen = maakServoDoelen(standen);
     werkKnoppenBij();
     toonStatus(
       "Demostand",
@@ -98,15 +91,12 @@ function kiesHouding(name) {
   if (mode !== "demo" || !(name in houdingen)) return;
   pose = name;
   standen = [...houdingen[name]];
-  target = maakHouding(standen);
-  startZwaai = performance.now();
+  servoDoelen = maakServoDoelen(standen);
   werkKnoppenBij();
   toonStatus(
     "Demostand",
     "off",
-    name === "wave"
-      ? "De hand zwaait in de demostand."
-      : "Kies een houding of beweeg zelf één vinger tegelijk.",
+    "Kies een houding of beweeg zelf één vinger tegelijk.",
   );
 }
 for (const button of buttons)
@@ -139,9 +129,6 @@ function gaNaarDemo(message) {
   ++session;
   mode = "demo";
   stopCameraBeeld();
-  gespiegeld = false;
-  spiegelMetingen = 0;
-  kandidaatSpiegel = null;
   cameraKnop.textContent = "Camera starten";
   demoKnop.disabled = false;
   kiesHouding("open");
@@ -264,62 +251,48 @@ function meetCamerabeeld(nu) {
 
   const toestand = handInBeeld.update(nieuweHouding, nu);
   if (toestand === "gevonden") {
-    const hand = meting.handedness?.[0]?.[0];
-    if (hand && hand.score >= 0.7) {
-      const links = hand.categoryName.toLowerCase() === "left";
-      if (links !== kandidaatSpiegel) {
-        kandidaatSpiegel = links;
-        spiegelMetingen = 1;
-      } else {
-        spiegelMetingen++;
-        if (spiegelMetingen >= 3) gespiegeld = links;
-      }
-    } else {
-      spiegelMetingen = 0;
-    }
-
-    target = nieuweHouding;
+    const buigingPerVinger = nieuweHouding.fingers.map(vingerBuiging);
+    servoDoelen = maakServoDoelen(buigingPerVinger, servoDoelen);
     tekenPunten(video, feed, canvas, punten);
     toonStatus("Hand gevonden", "live", "Beweeg je vingers en houd je hele hand in beeld.");
   }
 
   if (toestand === "zoeken") {
     tekenPunten(video, feed, canvas, null);
-    target = maakHouding(houdingen.open);
-    toonStatus("Zoekt een hand", "waiting", "Geen hand gevonden. Houd één hand in beeld.");
+    servoDoelen = maakServoDoelen(houdingen.open);
+    toonStatus("Zoekt een hand", "waiting", "Geen hand gevonden. De robothand opent.");
   }
 }
 
-// Werk de hand bij zonder dat kleine schokken in het beeld meteen zichtbaar zijn.
-function tick(now) {
-  const dt = Math.min(60, now - vorigBeeld);
-  vorigBeeld = now;
-  if (mode === "demo" && pose === "wave") {
-    const wiggle = Math.sin((now - startZwaai) / 255) * 0.48;
-    target = maakHouding(houdingen.wave, minderBeweging.matches ? 0 : wiggle);
-    if (!minderBeweging.matches)
-      target.yaw = Math.sin((now - startZwaai) / 470) * 0.15;
-  }
-  if (mode === "camera")
+// De servo's hebben tijd nodig om naar hun nieuwe stand te bewegen.
+function werkHandBij(nu) {
+  const verstrekenTijd = Math.min(60, nu - vorigBeeld);
+  vorigBeeld = nu;
+
+  if (mode === "camera") {
     try {
-      meetCamerabeeld(now);
-    } catch (err) {
-      console.warn("Handherkenning mislukt", err);
+      meetCamerabeeld(nu);
+    } catch (fout) {
+      console.warn("Handherkenning mislukt", fout);
       gaNaarDemo("De handherkenning is gestopt. Start de camera opnieuw.");
     }
-  maakBewegingVloeiend(current, target, dt, minderBeweging.matches);
-  for (let i = 0; i < 5; i++) {
-    const n = Math.round(
-      (mode === "demo" ? standen[i] : vingerBuiging(current.fingers[i], i)) *
-        100,
-    );
-    const { input, output } = schuifjes[i];
-    if (Number(input.value) !== n) input.value = String(n);
-    const readout = n + "%";
-    if (output.value !== readout) output.value = readout;
   }
-  rig?.update(current, gespiegeld);
-  requestAnimationFrame(tick);
+
+  beweegServos(servoStanden, servoDoelen, verstrekenTijd);
+  const houding = houdingVanServos(servoStanden);
+  rig?.update(houding);
+
+  for (let i = 0; i < schuifjes.length; i++) {
+    const { input, output } = schuifjes[i];
+    if (mode === "demo") {
+      const gevraagd = String(Math.round(standen[i] * 100));
+      if (input.value !== gevraagd) input.value = gevraagd;
+    }
+    const hoek = Math.round(servoStanden[i]) + "°";
+    if (output.value !== hoek) output.value = hoek;
+  }
+
+  requestAnimationFrame(werkHandBij);
 }
 kiesHouding("open");
-requestAnimationFrame(tick);
+requestAnimationFrame(werkHandBij);

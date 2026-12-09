@@ -385,8 +385,7 @@ export function maakRobothand(host) {
   ground.position.y = -2.071;
   scene.add(ground);
   let desired = 0.52,
-    current = 0.52,
-    mirror = 1;
+    current = 0.52;
   let active = true;
   const resize = () => {
     const { width, height } = host.getBoundingClientRect();
@@ -412,7 +411,7 @@ export function maakRobothand(host) {
     draaiBeeld() {
       desired = desired === 0.52 ? -0.58 : desired === -0.58 ? 0.02 : 0.52;
     },
-    update(p, gespiegeld) {
+    update(p) {
       if (!active) return;
       current += (desired - current) * 0.09;
       const radius =
@@ -423,9 +422,6 @@ export function maakRobothand(host) {
         Math.cos(current) * radius,
       );
       camera.lookAt(0, 0.82, 0);
-      mirror = gespiegeld ? -1 : 1;
-      palm.scale.x = mirror;
-      palm.rotation.set(p.pitch * 0.79, -p.yaw * mirror, p.roll * 0.72);
       pivots.forEach((f, i) =>
         f.forEach((j, k) => {
           j.rotation.x = p.fingers[i][k] * (i === 0 && k === 0 ? 0.34 : 1);

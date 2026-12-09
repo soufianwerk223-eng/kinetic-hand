@@ -71,7 +71,7 @@ export function maakCanvasHand(host) {
     draaiBeeld() {
       goal = goal === 0.45 ? -0.58 : goal === -0.58 ? 0.02 : 0.45;
     },
-    update(p, mirror) {
+    update(p) {
       if (!w || !h) return;
       side += (goal - side) * 0.1;
       c.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -84,14 +84,6 @@ export function maakCanvasHand(host) {
         const k = 11 / (11 - z);
         return [ox + x * size * k, oy - y * size * k, z];
       }
-      const wrist = (v) =>
-        rotZ(
-          rotY(
-            rotX([mirror ? -v[0] : v[0], v[1], v[2]], p.pitch * 0.57),
-            -p.yaw,
-          ),
-          p.roll * 0.7,
-        );
       const identity = (v) => v,
         surfaces = [];
       function shape(pts, fill, edge, offset = 0) {
@@ -222,7 +214,7 @@ export function maakCanvasHand(host) {
         ],
         0.63,
         graphite,
-        wrist,
+        identity,
       );
       body(
         [
@@ -237,7 +229,7 @@ export function maakCanvasHand(host) {
         ],
         0.14,
         aluminum,
-        wrist,
+        identity,
         0.37,
       );
       body(
@@ -252,7 +244,7 @@ export function maakCanvasHand(host) {
         ],
         0.04,
         graphite,
-        wrist,
+        identity,
         0.49,
       );
       body(
@@ -266,7 +258,7 @@ export function maakCanvasHand(host) {
         ],
         0.026,
         aluminum,
-        wrist,
+        identity,
         0.55,
       );
       body(
@@ -280,7 +272,7 @@ export function maakCanvasHand(host) {
         ],
         0.014,
         acid,
-        wrist,
+        identity,
         0.576,
       );
       for (const [x, y] of [
@@ -289,11 +281,11 @@ export function maakCanvasHand(host) {
         [-0.55, 1.42],
         [0.55, 1.46],
       ])
-        circle(wrist, x, y, 0.458, 0.066, "#526252");
+        circle(identity, x, y, 0.458, 0.066, "#526252");
       for (let j = 0; j < 4; j++)
-        circle(wrist, -0.19 + j * 0.13, 0.5, 0.453, 0.028, "#d7ec75");
+        circle(identity, -0.19 + j * 0.13, 0.5, 0.453, 0.028, "#d7ec75");
       for (const [i, [x, y, spread, lengths, width]] of sections.entries()) {
-        const vinger = (v) => wrist(add(rotZ(v, spread), [x, y, 0]));
+        const vinger = (v) => add(rotZ(v, spread), [x, y, 0]);
         let tf = vinger;
         for (const [j, l] of lengths.entries()) {
           const prev = tf,

@@ -12,12 +12,12 @@
 <body>
 <header class="wrap top">
   <a class="brand" href="./">Kinetic Hand</a>
-  <span class="edition">Webcamproject</span>
+  <span class="edition">Arduino-simulatie</span>
 </header>
 <main class="wrap">
   <section class="intro">
     <div><h1>Bedien de robothand</h1></div>
-    <p class="intro-copy">Beweeg je vingers voor je webcam. De robothand beweegt met je mee. Zonder camera kun je de hand bedienen met de knoppen en schuifjes.</p>
+    <p class="intro-copy">Beweeg je vingers voor de webcam of gebruik de schuifjes. Deze robothand doet na wat een Arduino-prototype met vijf servo’s en trekdraden kan.</p>
   </section>
   <section class="studio" aria-label="Robothand en bediening">
     <div class="stage">
@@ -41,19 +41,19 @@
         <button type="button" data-pose="open" aria-pressed="true">Open</button>
         <button type="button" data-pose="fist" aria-pressed="false">Vuist</button>
         <button type="button" data-pose="pinch" aria-pressed="false">Knijp</button>
-        <button type="button" data-pose="wave" aria-pressed="false">Zwaai</button>
       </div>
-      <div id="fingers" aria-label="Schuifjes voor de vingers"></div>
+      <p class="servo-hint" id="servo-uitleg">Schuifje: gevraagde buiging. Getal: huidige servohoek in de simulatie.</p>
+      <div id="fingers" aria-label="Schuifjes en servohoeken" aria-describedby="servo-uitleg"></div>
     </aside>
   </section>
   <section class="details" aria-label="Over het project">
     <article><h2>Hoe werkt het?</h2>
-        <p><a href="https://github.com/google-ai-edge/mediapipe" target="_blank" rel="noopener noreferrer">MediaPipe van Google</a> zoekt 21 punten op je hand. De site gebruikt die punten om te bepalen hoe je vingers en pols bewegen. Je camerabeelden blijven in je browser.</p></article>
+        <p><a href="https://github.com/google-ai-edge/mediapipe" target="_blank" rel="noopener noreferrer">MediaPipe van Google</a> zoekt 21 punten op je hand. De site rekent die punten om naar één servohoek per vinger. De gewrichten trekken samen dicht. De pols staat vast en de vingers kunnen niet opzij spreiden. Je camerabeelden blijven in je browser.</p></article>
     <article><h2>De volgende stap</h2>
-        <p>Nu beweegt alleen het model op je scherm. Hierna wil ik een echte robotarm bouwen en testen of ik die op dezelfde manier kan bedienen.</p></article>
+        <p>Dit is een simulatie. Er is geen Arduino aangesloten. De hoeken en snelheid zijn voorbeelden, geen metingen van een echte hand.</p></article>
   </section>
 </main>
 <footer class="wrap footer"><span>Soufian Aoulad Sellam</span>
-        <span>Versie 0.2</span></footer>
+        <span>Versie 0.3</span></footer>
 </body>
 </html>

@@ -106,17 +106,7 @@ export function leesHand(beeldPunten, dieptePunten, breedteVerhouding = 1) {
     ]);
   }
 
-  const inBeeld = richting(beeld[0], beeld[9]);
-  const beeldLengte = Math.hypot(inBeeld.x, inBeeld.y);
-  if (beeldLengte < 0.003) return null;
-
-  // Gebruik de horizontale richting voor de kanteling, zonder sprong bij 180 graden.
-  return {
-    fingers,
-    roll: -0.95 * inBeeld.x / beeldLengte,
-    pitch: tussen(1.24 * handOmhoog.z / lengte(handOmhoog), -0.65, 0.65),
-    yaw: tussen(0.82 * handOpzij.z / lengte(handOpzij), -0.62, 0.62),
-  };
+  return { fingers };
 }
 
 export function vingerBuiging(gewrichten, vinger) {
@@ -125,20 +115,16 @@ export function vingerBuiging(gewrichten, vinger) {
   return tussen((basis + midden + top) / volleBuiging, 0, 1);
 }
 
-export function maakHouding(waarden, roll = 0) {
+export function maakHouding(waarden) {
   return {
     fingers: waarden.map((n, i) =>
       i === 0 ? [n * 0.95, n * 0.72, n * 0.78] : [n * 1.27, n * 1.49, n * 1.09],
     ),
-    roll,
-    pitch: 0,
-    yaw: 0,
   };
 }
 
 export const houdingen = {
-  open: [0.06, 0.02, 0.02, 0.035, 0.063],
+  open: [0, 0, 0, 0, 0],
   fist: [0.81, 0.92, 0.95, 0.97, 0.94],
   pinch: [0.91, 0.56, 0.11, 0.14, 0.21],
-  wave: [0.14, 0.02, 0.03, 0.05, 0.06],
 };

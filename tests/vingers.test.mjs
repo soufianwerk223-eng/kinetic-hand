@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { HandInBeeld, maakBewegingVloeiend } from "../app/invoer.mjs";
+import { HandInBeeld } from "../app/invoer.mjs";
+import { servoGrenzen, maakServoDoelen, beweegServos, houdingVanServos } from "../app/servos.mjs";
 import {
   leesHand,
   vingerPunten,
@@ -108,15 +109,41 @@ test("Een losse meting telt niet en kort wegvallen houdt de laatste houding vast
   assert.equal(zicht.update(true, 466), "gevonden");
 });
 
-test("Een grote zichtbare beweging volgt sneller dan een kleine schommeling", () => {
-  const nu = maakHouding(houdingen.open);
-  const doel = maakHouding(houdingen.open);
-  nu.roll = 0;
-  nu.pitch = 0;
-  doel.roll = 0.6;
-  doel.pitch = 0.06;
-  maakBewegingVloeiend(nu, doel, 16);
-  assert.ok(nu.roll / doel.roll > nu.pitch / doel.pitch);
-  maakBewegingVloeiend(nu, doel, 16, true);
-  assert.deepEqual(nu, doel);
+test("De vijf servo's blijven tussen hun open en dichte eindstand", () => {
+  const standen = maakServoDoelen([0, 0, 0, 0, 0]);
+  assert.deepEqual(standen, servoGrenzen.map((servo) => servo.open));
+
+  const doelen = maakServoDoelen([5, 5, 5, 5, 5]);
+  assert.deepEqual(doelen, servoGrenzen.map((servo) => servo.dicht));
+  beweegServos(standen, doelen, 1000);
+  assert.deepEqual(standen, doelen);
+
+  beweegServos(standen, maakServoDoelen([-5, -5, -5, -5, -5]), 1000);
+  assert.deepEqual(standen, servoGrenzen.map((servo) => servo.open));
+});
+
+test("De wijsvinger sluit stap voor stap zonder zijn buurvinger te bewegen", () => {
+  const standen = maakServoDoelen(houdingen.open);
+  const doelen = maakServoDoelen([0, 1, 0, 0, 0]);
+  beweegServos(standen, doelen, 20);
+
+  const houding = houdingVanServos(standen);
+  assert.equal(standen[1], 33);
+  assert.ok(houding.fingers[1].every((gewricht) => gewricht > 0));
+  assert.deepEqual(houding.fingers[2], [0, 0, 0]);
+  assert.equal(standen[2], 26);
+});
+
+test("Dezelfde servohoek geeft dezelfde houding van alle gewrichten", () => {
+  const vanBasis = vingerBuiging([1, 0, 0], 1);
+  const vanMidden = vingerBuiging([0, 1, 0], 1);
+  const doelenBasis = maakServoDoelen([0, vanBasis, 0, 0, 0]);
+  const doelenMidden = maakServoDoelen([0, vanMidden, 0, 0, 0]);
+  assert.deepEqual(houdingVanServos(doelenBasis), houdingVanServos(doelenMidden));
+});
+
+test("Kleine veranderingen uit de webcam veranderen het servodoel niet", () => {
+  const eerst = maakServoDoelen([0, 0.5, 0, 0, 0]);
+  assert.deepEqual(maakServoDoelen([0, 0.51, 0, 0, 0], eerst), eerst);
+  assert.notDeepEqual(maakServoDoelen([0, 0.6, 0, 0, 0], eerst), eerst);
 });
