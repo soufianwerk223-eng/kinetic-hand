@@ -54,7 +54,7 @@ Draai `npm test` om de tests uit te voeren. Na een wijziging in de broncode draa
 
 ## Bronnen en privacy
 
-De handherkenning is gebaseerd op het bestaande [MediaPipe Hand Landmarker-model van Google](https://github.com/google-ai-edge/mediapipe). `npm run bouwen` haalt het officiële model op en controleert of het bestand klopt. De site gebruikt ook [Three.js](https://github.com/mrdoob/three). De eigen websitecode is met AI-hulp gemaakt.
+De handherkenning is gebaseerd op het bestaande [MediaPipe Hand Landmarker-model van Google](https://github.com/google-ai-edge/mediapipe). `npm run bouwen` haalt het officiële model op en controleert of het bestand klopt. De site gebruikt ook [Three.js](https://github.com/mrdoob/three.js). De eigen websitecode is met AI-hulp gemaakt.
 
 Voor de werking van de servo en trekdraad: [Arduino Servo](https://docs.arduino.cc/learn/electronics/servo-motors/) en [Yale OpenHand](https://www.eng.yale.edu/grablab/openhand/). De simulatie bootst geen specifiek bestaand model na.
 
