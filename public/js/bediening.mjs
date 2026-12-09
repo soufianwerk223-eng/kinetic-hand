@@ -10,45 +10,53 @@ import {
 } from "../app/vingers.mjs";
 
 const $ = (id) => document.getElementById(id);
-const video = $("video"),
-  feed = $("feed"),
-  canvas = $("landmarks"),
-  ctx = canvas.getContext("2d");
-const cameraKnop = $("camera"),
-  demoKnop = $("demo"),
-  moves = $("moves");
-let mode = "demo",
-  pose = "open",
-  standen = [...houdingen.open];
+const video = $("video");
+const feed = $("feed");
+const canvas = $("landmarks");
+const ctx = canvas.getContext("2d");
+const cameraKnop = $("camera");
+const demoKnop = $("demo");
+const moves = $("moves");
+const statusLabel = $("mode-label");
+const statusPunt = $("dot");
+const melding = $("status");
+
+let stand = "demo";
+let gekozenHouding = "open";
+let standen = [...houdingen.open];
 let servoDoelen = maakServoDoelen(standen);
 const servoStanden = [...servoDoelen];
-let handModel = null,
-  stream = null,
-  session = 0;
+
+let handModel = null;
+let stream = null;
+let cameraSessie = 0;
 const handInBeeld = new HandInBeeld();
-let vorigeVideoTijd = -1,
-  vorigeMeting = -Infinity,
-  vorigBeeld = performance.now();
-let vorigeMelding = "",
-  vorigeStatus = "",
-  vorigeKleur = "",
-  rig;
-const schuifjes = vingerNamen.map((name, i) => {
-  const row = document.createElement("div"),
-    label = document.createElement("label");
-  const input = document.createElement("input"),
-    output = document.createElement("output");
-  row.className = "finger";
+
+let vorigeVideoTijd = -1;
+let vorigeMeting = -Infinity;
+let vorigBeeld = performance.now();
+let vorigeMelding = "";
+let vorigeStatus = "";
+let vorigeKleur = "";
+let handTekening;
+
+// Maak een schuifje en een hoekmeter per vinger
+const schuifjes = vingerNamen.map((naam, i) => {
+  const rij = document.createElement("div");
+  const label = document.createElement("label");
+  const input = document.createElement("input");
+  const output = document.createElement("output");
+  rij.className = "finger";
   input.type = "range";
   input.min = "0";
   input.max = "100";
   input.id = "flex-" + i;
   label.htmlFor = input.id;
-  label.textContent = name;
+  label.textContent = naam;
   output.htmlFor = input.id;
   input.addEventListener("input", () => {
-    if (mode !== "demo") return;
-    pose = "custom";
+    if (stand !== "demo") return;
+    gekozenHouding = "custom";
     standen[i] = Number(input.value) / 100;
     servoDoelen = maakServoDoelen(standen);
     werkKnoppenBij();
@@ -58,39 +66,41 @@ const schuifjes = vingerNamen.map((name, i) => {
       "Gebruik de schuifjes of kies een voorbeeld.",
     );
   });
-  row.append(label, input, output);
-  $("fingers").append(row);
+  rij.append(label, input, output);
+  $("fingers").append(rij);
   return { input, output };
 });
-const buttons = [...moves.querySelectorAll("button")];
+
+const houdingKnoppen = [...moves.querySelectorAll("button")];
 function werkKnoppenBij() {
-  for (const button of buttons) {
-    button.disabled = mode !== "demo";
-    button.setAttribute(
-      "aria-pressed",
-      String(mode === "demo" && button.dataset.pose === pose),
-    );
+  const inDemo = stand === "demo";
+  for (const knop of houdingKnoppen) {
+    knop.disabled = !inDemo;
+    const gekozen = knop.dataset.pose === gekozenHouding;
+    knop.setAttribute("aria-pressed", String(inDemo && gekozen));
   }
-  for (const { input } of schuifjes) input.disabled = mode !== "demo";
+  for (const { input } of schuifjes) input.disabled = !inDemo;
+} 
+// Schrijf alleen naar het scherm als de tekst of kleur verandert
+function toonStatus(titel, kleur, tekst) {
+  if (titel !== vorigeStatus) {
+    statusLabel.textContent = titel;
+    vorigeStatus = titel;
+  }
+  if (kleur !== vorigeKleur) {
+    statusPunt.dataset.state = kleur;
+    vorigeKleur = kleur;
+  }
+  if (tekst !== vorigeMelding) {
+    melding.textContent = tekst;
+    vorigeMelding = tekst;
+  }
 }
-function toonStatus(badge, signal, description) {
-  if (badge !== vorigeStatus) {
-    $("mode-label").textContent = badge;
-    vorigeStatus = badge;
-  }
-  if (signal !== vorigeKleur) {
-    $("dot").dataset.state = signal;
-    vorigeKleur = signal;
-  }
-  if (description !== vorigeMelding) {
-    $("status").textContent = description;
-    vorigeMelding = description;
-  }
-}
-function kiesHouding(name) {
-  if (mode !== "demo" || !(name in houdingen)) return;
-  pose = name;
-  standen = [...houdingen[name]];
+
+function kiesHouding(naam) {
+  if (stand !== "demo" || !(naam in houdingen)) return;
+  gekozenHouding = naam;
+  standen = [...houdingen[naam]];
   servoDoelen = maakServoDoelen(standen);
   werkKnoppenBij();
   toonStatus(
@@ -99,24 +109,36 @@ function kiesHouding(name) {
     "Kies een houding of beweeg zelf één vinger tegelijk.",
   );
 }
-for (const button of buttons)
-  button.addEventListener("click", () => kiesHouding(button.dataset.pose));
-$("view").addEventListener("click", () => rig?.draaiBeeld());
-import("./robothand.mjs")
-  .then(({ maakRobothand }) => {
-    rig = maakRobothand($("render"));
-  })
-  .catch(async (err) => {
-    try {
-      const { maakCanvasHand } = await import("./canvas-hand.mjs");
-      rig = maakCanvasHand($("render"));
-      $("render").dataset.renderer = "canvas";
-    } catch (fallbackError) {
-      $("render-error").hidden = false;
-      $("view").disabled = true;
-      console.warn("Robothand tekenen mislukt", err, fallbackError);
-    }
-  });
+for (const knop of houdingKnoppen) {
+  knop.addEventListener("click", () => kiesHouding(knop.dataset.pose));
+}
+$("view").addEventListener("click", () => handTekening?.draaiBeeld());
+
+// Probeer de hand in drie dimensies, gebruik anders een platte tekening
+async function laadHandTekening() {
+  const vak = $("render");
+  let fout3D;
+
+  try {
+    const { maakRobothand } = await import("./robothand.mjs");
+    handTekening = maakRobothand(vak);
+    return;
+  } catch (fout) {
+    fout3D = fout;
+  }
+
+  try {
+    const { maakCanvasHand } = await import("./canvas-hand.mjs");
+    handTekening = maakCanvasHand(vak);
+    vak.dataset.renderer = "canvas";
+  } catch (fout) {
+    $("render-error").hidden = false;
+    $("view").disabled = true;
+    console.warn("Robothand tekenen mislukt", fout3D, fout);
+  }
+}
+
+laadHandTekening();
 
 function stopCameraBeeld() {
   stopStream(stream);
@@ -125,15 +147,17 @@ function stopCameraBeeld() {
   feed.dataset.active = "false";
   if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
 }
-function gaNaarDemo(message) {
-  ++session;
-  mode = "demo";
+
+function gaNaarDemo(tekst) {
+  ++cameraSessie;
+  stand = "demo";
   stopCameraBeeld();
   cameraKnop.textContent = "Camera starten";
   demoKnop.disabled = false;
   kiesHouding("open");
-  if (message) toonStatus("Demostand", "off", message);
+  if (tekst) toonStatus("Demostand", "off", tekst);
 }
+
 function cameraFout(err) {
   if (err.name === "NotAllowedError" || err.name === "SecurityError")
     return "De camera is niet toegestaan. Geef toestemming of gebruik de demostand.";
@@ -146,7 +170,7 @@ function cameraFout(err) {
   return "De handherkenning kon niet starten. Probeer Chrome of Edge, of gebruik de demostand.";
 }
 async function startCameraBeeld() {
-  if (mode !== "demo") {
+  if (stand !== "demo") {
     gaNaarDemo();
     return;
   }
@@ -169,8 +193,9 @@ async function startCameraBeeld() {
     return;
   }
   gl.getExtension("WEBGL_lose_context")?.loseContext();
-  const id = ++session;
-  mode = "starting";
+  // Controleer of deze startpoging nog geldig is na het wachten
+  const id = ++cameraSessie;
+  stand = "starting";
   cameraKnop.textContent = "Annuleren";
   werkKnoppenBij();
   toonStatus(
@@ -179,17 +204,17 @@ async function startCameraBeeld() {
     "Geef je browser toestemming om de camera te gebruiken.",
   );
   try {
-    const received = await vraagCamera();
-    if (id !== session) {
-      stopStream(received);
+    const beeld = await vraagCamera();
+    if (id !== cameraSessie) {
+      stopStream(beeld);
       return;
     }
-    stream = received;
+    stream = beeld;
     for (const track of stream.getTracks())
       track.addEventListener(
         "ended",
         () => {
-          if (id === session)
+          if (id === cameraSessie)
             gaNaarDemo(
               "De camera is gestopt. Start hem opnieuw als je verder wilt.",
             );
@@ -198,7 +223,7 @@ async function startCameraBeeld() {
       );
     video.srcObject = stream;
     await video.play();
-    if (id !== session) return;
+    if (id !== cameraSessie) return;
     feed.dataset.active = "true";
     toonStatus(
       "Handherkenning laden",
@@ -206,8 +231,8 @@ async function startCameraBeeld() {
       "De handherkenning wordt geladen. Je video blijft op dit apparaat.",
     );
     handModel = await laadHerkenning();
-    if (id !== session) return;
-    mode = "camera";
+    if (id !== cameraSessie) return;
+    stand = "camera";
     handInBeeld.reset();
     vorigeVideoTijd = -1;
     vorigeMeting = -Infinity;
@@ -218,7 +243,7 @@ async function startCameraBeeld() {
       "Houd één hand in beeld met je handpalm naar de camera.",
     );
   } catch (err) {
-    if (id === session) {
+    if (id === cameraSessie) {
       console.warn("Camera starten mislukt", err);
       gaNaarDemo(cameraFout(err));
     }
@@ -227,8 +252,8 @@ async function startCameraBeeld() {
 cameraKnop.addEventListener("click", startCameraBeeld);
 demoKnop.addEventListener("click", () => gaNaarDemo());
 window.addEventListener("pagehide", () => {
-  ++session;
-  mode = "demo";
+  ++cameraSessie;
+  stand = "demo";
   stopCameraBeeld();
 });
 window.addEventListener("pageshow", (e) => {
@@ -269,7 +294,7 @@ function werkHandBij(nu) {
   const verstrekenTijd = Math.min(60, nu - vorigBeeld);
   vorigBeeld = nu;
 
-  if (mode === "camera") {
+  if (stand === "camera") {
     try {
       meetCamerabeeld(nu);
     } catch (fout) {
@@ -280,11 +305,11 @@ function werkHandBij(nu) {
 
   beweegServos(servoStanden, servoDoelen, verstrekenTijd);
   const houding = houdingVanServos(servoStanden);
-  rig?.update(houding);
+  handTekening?.update(houding);
 
   for (let i = 0; i < schuifjes.length; i++) {
     const { input, output } = schuifjes[i];
-    if (mode === "demo") {
+    if (stand === "demo") {
       const gevraagd = String(Math.round(standen[i] * 100));
       if (input.value !== gevraagd) input.value = gevraagd;
     }

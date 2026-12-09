@@ -1,5 +1,5 @@
-// Negeer een losse meting
-// Bij kort wegvallen blijft de laatste houding staan
+const wegvalTijd = 280;
+
 export class HandInBeeld {
   constructor() {
     this.reset();
@@ -11,24 +11,20 @@ export class HandInBeeld {
   }
 
   update(gevonden, nu) {
-    if (gevonden) {
-      if (this.laatsteMeting !== null && nu - this.laatsteMeting > 280) {
-        this.aantalBeelden = 0;
-        this.laatsteMeting = null;
-      }
+    // Bij kort wegvallen blijft de vorige houding staan
+    const wasInBeeld = this.laatsteMeting !== null && nu - this.laatsteMeting <= wegvalTijd;
+    if (!wasInBeeld && this.laatsteMeting !== null) this.reset();
 
-      this.aantalBeelden++;
-      if (this.aantalBeelden >= 2 || this.laatsteMeting !== null) {
-        this.laatsteMeting = nu;
-        return "gevonden";
-      }
-    } else {
+    if (!gevonden) {
       this.aantalBeelden = 0;
+      return wasInBeeld ? "wachten" : "zoeken";
     }
 
-    if (this.laatsteMeting !== null && nu - this.laatsteMeting <= 280) return "wachten";
-    this.laatsteMeting = null;
-    return "zoeken";
+    // Wacht op twee metingen, zo telt een losse melding niet mee
+    this.aantalBeelden++;
+    if (!wasInBeeld && this.aantalBeelden < 2) return "zoeken";
+
+    this.laatsteMeting = nu;
+    return "gevonden";
   }
 }
-

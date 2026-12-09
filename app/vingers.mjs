@@ -80,7 +80,7 @@ export function leesHand(beeldPunten, dieptePunten, breedteVerhouding = 1) {
     return null;
   }
 
-  const fingers = [];
+  const vingerHoeken = [];
   for (const [basis, eerste, tweede, top] of vingerPunten) {
     const onder = richting(punten[basis], punten[eerste]);
     const midden = richting(punten[eerste], punten[tweede]);
@@ -100,14 +100,14 @@ export function leesHand(beeldPunten, dieptePunten, breedteVerhouding = 1) {
       basisBuiging = tussen(Math.asin(tussen(uitDePalm, 0, 1)) - 0.09, 0, 1.48);
     }
 
-    fingers.push([
+    vingerHoeken.push([
       basisBuiging,
       tussen(hoek(onder, midden) - 0.07, 0, basis === 1 ? 1.05 : 1.67),
       tussen(hoek(midden, boven) - 0.07, 0, basis === 1 ? 1.16 : 1.35),
     ]);
   }
 
-  return { fingers };
+  return { fingers: vingerHoeken };
 }
 
 export function vingerBuiging(gewrichten, vinger) {
@@ -117,11 +117,11 @@ export function vingerBuiging(gewrichten, vinger) {
 }
 
 export function maakHouding(waarden) {
-  return {
-    fingers: waarden.map((n, i) =>
-      i === 0 ? [n * 0.95, n * 0.72, n * 0.78] : [n * 1.27, n * 1.49, n * 1.09],
-    ),
-  };
+  const vingerHoeken = waarden.map((buiging, vinger) => {
+    if (vinger === 0) return [buiging * 0.95, buiging * 0.72, buiging * 0.78];
+    return [buiging * 1.27, buiging * 1.49, buiging * 1.09];
+  });
+  return { fingers: vingerHoeken };
 }
 
 export const houdingen = {

@@ -1,4 +1,4 @@
-# Kinetic Hand
+# Robot Hand
 
 Een simulatie van een Arduino-hand met trekdraden. Bedien de hand met je webcam, de schuifjes of de voorbeeldhoudingen.
 
@@ -30,7 +30,11 @@ Open [localhost:8000](http://localhost:8000). Kies **Camera starten** en geef je
 
 ## Waar staat wat?
 
-De namen `app`, `resources`, `public` en `tests` volgen hetzelfde idee als bij Laravel. Deze site heeft geen PHP, database of Laravel nodig.
+- `app/` rekent camerametingen om naar vingerbewegingen en servohoeken.
+- `resources/` bevat de pagina en de opmaak.
+- `public/` bevat de code voor de knoppen, de webcam en de hand op het scherm.
+- `scripts/` bouwt de site en start de lokale server.
+- `tests/` controleert de berekeningen en de invoer.
 
 | Bestand | Wat doet het? |
 | --- | --- |
@@ -59,4 +63,3 @@ De site vraagt alleen om je camera, niet om je microfoon. De beelden worden niet
 ## Volgende stap
 
 Dit project bedient alleen de hand op het scherm. Mijn volgende stap is een fysieke robotarm bouwen en testen of ik die met dezelfde handbewegingen kan besturen.
-
