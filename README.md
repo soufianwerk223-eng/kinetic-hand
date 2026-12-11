@@ -1,10 +1,12 @@
 # Robot Hand
 
-Een simulatie van een Arduino-hand met trekdraden. Bedien de hand met je webcam, de schuifjes of de voorbeeldhoudingen.
+Robot Hand is een simulatie van een Arduino-hand met trekdraden. Buig je vingers voor de webcam en je ziet de vingers van de robothand meebewegen.
+
+Het kan ook zonder camera. Gebruik de schuifjes om zelf de vingers te bewegen of kies een van de voorbeeldhoudingen.
 
 ## Zelf starten
 
-Open deze map in VS Code. Je hebt Node.js 20 of hoger en internet nodig om de bestanden de eerste keer op te halen.
+Open de projectmap in VS Code. Je hebt Node.js 20 of hoger nodig en de eerste keer een internetverbinding om de bestanden op te halen.
 
 ```sh
 npm install
@@ -12,54 +14,72 @@ npm run bouwen
 npm start
 ```
 
-Open [localhost:8000](http://localhost:8000). Kies **Camera starten** en geef je browser toestemming. Gebruik Chrome of Edge met WebGL aan. Met de demostand kun je ook zonder WebGL de vingers bewegen.
+Open [localhost:8000](http://localhost:8000) in Chrome of Edge met WebGL ingeschakeld. Klik op **Camera starten** en geef de browser toegang tot je webcam.
 
-## Wat kan deze hand wel en niet?
+Werkt WebGL niet? In de demostand kun je de vingers alsnog bewegen.
 
-- Er zijn vijf servo's, één per vinger. Eén trekdraad sluit de gewrichten van die vinger samen. Als de draad wordt gevierd, veert de vinger weer open.
-- De pols staat vast. De vingers kunnen niet zijwaarts bewegen en de gewrichten zijn niet los van elkaar te bedienen.
-- Elke servo heeft een open en een dichte stand. Een beweging duurt even. Met de webcam worden kleine schommelingen genegeerd. Als je hand langer dan 280 ms uit beeld is, begint de robothand te openen.
-- De hoeken en snelheden zijn voorbeeldwaarden. Dit programma modelleert geen gripkracht, voorwerpen, stroomverbruik of echte terugkoppeling. Er is geen Arduino aangesloten.
+## Hoe bewegen de vingers?
 
-## Hoe loopt een beweging door de code?
+De hand heeft vijf servo's. Elke servo trekt aan één draad, waardoor de gewrichten van die vinger samen buigen. Zodra de draad weer losser komt te staan, veert de vinger open.
 
-1. MediaPipe geeft 21 meetpunten van je hand door.
-2. De code maakt daar één getal per vinger van: hoeveel je die wilt sluiten.
-3. De simulatie rekent dat getal om naar een servohoek en beweegt daar stap voor stap naartoe.
-4. De robothand volgt de nagebootste servo's. Bij de schuifjes zie je hun huidige hoek.
+De pols staat vast. De vingers kunnen niet zijwaarts bewegen en je kunt de gewrichten van een vinger niet apart bedienen.
+
+Elke servo heeft een stand voor een open en een gesloten vinger. Het kost even tijd om van de ene stand naar de andere te bewegen.
+
+Bij de bediening met de webcam negeert de simulatie kleine schommelingen. Blijft je hand langer dan 280 ms buiten beeld, dan begint de robothand zich te openen.
+
+## Wat simuleer ik?
+
+De hoeken en snelheden zijn voorbeeldwaarden. Er is geen Arduino aangesloten.
+
+De simulatie berekent geen grijpkracht of stroomverbruik en houdt geen rekening met voorwerpen die de hand zou kunnen vastpakken. Ook krijgt de hand geen terugkoppeling van echte sensoren.
+
+## Van camerabeeld naar beweging
+
+MediaPipe geeft 21 meetpunten van je hand door. Aan de hand van die punten berekent de code voor elke vinger hoe ver die dicht moet.
+
+Daar hoort een servohoek bij. De nagebootste servo beweegt in kleine stappen naar die hoek en de vinger op het scherm volgt de beweging.
+
+Naast elk schuifje zie je de huidige servohoek.
 
 ## Waar staat wat?
 
-- `app/` rekent camerametingen om naar vingerbewegingen en servohoeken.
-- `resources/` bevat de pagina en de opmaak.
-- `public/` bevat de code voor de knoppen, de webcam en de hand op het scherm.
-- `scripts/` bouwt de site en start de lokale server.
-- `tests/` controleert de berekeningen en de invoer.
+| Map | Inhoud |
+| --- | --- |
+| `app/` | Berekeningen voor de vingerstanden en servohoeken op basis van camerametingen |
+| `resources/` | De pagina en de opmaak |
+| `public/` | De bediening, de webcam en de robothand op het scherm |
+| `scripts/` | Scripts om de site te bouwen en de lokale server te starten |
+| `tests/` | Tests voor de berekeningen en de invoer |
 
 | Bestand | Wat doet het? |
 | --- | --- |
-| `resources/views/index.html` | De pagina met de knoppen en de tekst. |
-| `resources/css/style.css` | De opmaak van de pagina. |
-| `public/js/bediening.mjs` | Verbindt de knoppen, de camera en de robothand. |
+| `resources/views/index.html` | Bevat de knoppen en teksten op de pagina. |
+| `resources/css/style.css` | Bepaalt de opmaak van de pagina. |
+| `public/js/bediening.mjs` | Koppelt de knoppen en de camera aan de robothand. |
 | `public/js/camera.mjs` | Start de webcam en laadt MediaPipe. |
 | `public/js/camerapunten.mjs` | Tekent de meetpunten over het camerabeeld. |
-| `app/vingers.mjs` | Rekent de meetpunten om naar de stand van je vingers. |
-| `app/invoer.mjs` | Vangt onderbrekingen van de webcam op. |
-| `app/servos.mjs` | Bevat de vijf servohoeken, hun grenzen en bewegingssnelheden. |
-| `public/js/robothand.mjs` | Tekent het 3D-model. |
+| `app/vingers.mjs` | Berekent de stand van je vingers aan de hand van de meetpunten. |
+| `app/invoer.mjs` | Vangt onderbrekingen in het camerabeeld op. |
+| `app/servos.mjs` | Houdt de vijf servohoeken bij en bepaalt hoe ver en hoe snel de servo's bewegen. |
+| `public/js/robothand.mjs` | Tekent het 3D-model van de hand. |
 | `public/js/canvas-hand.mjs` | Tekent een vervangende hand als 3D niet werkt. |
-| `tests/vingers.test.mjs` | Controleert vingerstanden, bewegingen en wegvallend beeld. |
+| `tests/vingers.test.mjs` | Test de vingerstanden en bewegingen, ook als het camerabeeld wegvalt. |
 
-Draai `npm test` om de tests uit te voeren. Na een wijziging in de broncode draai je `npm run bouwen` opnieuw en vernieuw je de pagina.
+Met `npm test` voer je de tests uit.
+
+Heb je de broncode aangepast? Voer dan opnieuw `npm run bouwen` uit en vernieuw de pagina.
 
 ## Bronnen en privacy
 
-De handherkenning is gebaseerd op het bestaande [MediaPipe Hand Landmarker-model van Google](https://github.com/google-ai-edge/mediapipe). `npm run bouwen` haalt het officiële model op en controleert of het bestand klopt. De site gebruikt ook [Three.js](https://github.com/mrdoob/three.js). De eigen websitecode is met AI-hulp gemaakt.
+Voor de handherkenning gebruik ik het [MediaPipe Hand Landmarker-model van Google](https://github.com/google-ai-edge/mediapipe). Het commando `npm run bouwen` haalt het officiële model op en controleert of het bestand klopt.
 
-Voor de werking van de servo en trekdraad: [Arduino Servo](https://docs.arduino.cc/learn/electronics/servo-motors/) en [Yale OpenHand](https://www.eng.yale.edu/grablab/openhand/). De simulatie bootst geen specifiek bestaand model na.
+De site gebruikt ook [Three.js](https://github.com/mrdoob/three.js). Bij het schrijven van de websitecode heb ik AI gebruikt.
 
-De site vraagt alleen om je camera, niet om je microfoon. De beelden worden niet opgeslagen of verstuurd.
+Voor de werking van de servo's en trekdraden heb ik gekeken naar [Arduino Servo](https://docs.arduino.cc/learn/electronics/servo-motors/) en [Yale OpenHand](https://www.eng.yale.edu/grablab/openhand/). De simulatie is geen kopie van een specifiek model.
+
+De site vraagt alleen toegang tot je camera. Je microfoon blijft uit. De camerabeelden worden nergens opgeslagen of naartoe gestuurd.
 
 ## Volgende stap
 
-Dit project bedient alleen de hand op het scherm. Mijn volgende stap is een fysieke robotarm bouwen en testen of ik die met dezelfde handbewegingen kan besturen.
+Voorlopig beweegt alleen de hand op het scherm. Ik wil een fysieke robotarm bouwen en testen of ik die met dezelfde handbewegingen kan besturen.
