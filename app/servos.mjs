@@ -14,9 +14,14 @@ export const servoGrenzen = [
 const sluitenPerSeconde = 250;
 const openenPerSeconde = 190;
 
+// Houd een waarde tussen twee grenzen
+function binnenGrenzen(waarde, laag, hoog) {
+  return Math.max(laag, Math.min(hoog, waarde));
+}
+
 export function maakServoDoelen(waarden, vorigeDoelen = null) {
   return servoGrenzen.map(({ open, dicht }, vinger) => {
-    const buiging = Math.max(0, Math.min(1, waarden[vinger]));
+    const buiging = binnenGrenzen(waarden[vinger], 0, 1);
     const doel = Math.round(open + buiging * (dicht - open));
     const vorig = vorigeDoelen?.[vinger];
 
@@ -28,16 +33,19 @@ export function maakServoDoelen(waarden, vorigeDoelen = null) {
 
 export function beweegServos(standen, doelen, milliseconden) {
   const seconden = milliseconden / 1000;
+  const stapDicht = sluitenPerSeconde * seconden;
+  const stapOpen = openenPerSeconde * seconden;
 
   for (let vinger = 0; vinger < servoGrenzen.length; vinger++) {
     const { open, dicht } = servoGrenzen[vinger];
-    const doel = Math.max(open, Math.min(dicht, doelen[vinger]));
+    const doel = binnenGrenzen(doelen[vinger], open, dicht);
     const stand = standen[vinger];
 
+    // Stop bij het doel ook als de stap groter is
     if (doel > stand) {
-      standen[vinger] = Math.min(doel, stand + sluitenPerSeconde * seconden);
+      standen[vinger] = Math.min(doel, stand + stapDicht);
     } else {
-      standen[vinger] = Math.max(doel, stand - openenPerSeconde * seconden);
+      standen[vinger] = Math.max(doel, stand - stapOpen);
     }
   }
 }
